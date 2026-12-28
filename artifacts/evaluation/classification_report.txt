@@ -1,0 +1,28 @@
+PULSE Module I — Cardiac MRI Classification Report
+============================================================
+Model Checkpoint: diagnosis_classifier.joblib
+Dataset: ACDC Held-out Test Set (n=50)
+Features: 23 Clinical Biomarkers from 2.5D PULSE Segmentation
+Class Ordering: NOR, DCM, HCM, MINF, RV
+============================================================
+
+              precision    recall  f1-score   support
+
+         NOR     1.0000    0.9000    0.9474        10
+         DCM     0.8000    0.8000    0.8000        10
+         HCM     0.9091    1.0000    0.9524        10
+        MINF     0.8000    0.8000    0.8000        10
+          RV     1.0000    1.0000    1.0000        10
+
+    accuracy                         0.9000        50
+   macro avg     0.9018    0.9000    0.8999        50
+weighted avg     0.9018    0.9000    0.8999        50
+
+
+Confusion Matrix (rows = Ground Truth, cols = Predicted):
+['NOR', 'DCM', 'HCM', 'MINF', 'RV']
+[[ 9,  0,  1,  0,  0],
+ [ 0,  8,  0,  2,  0],
+ [ 0,  0, 10,  0,  0],
+ [ 0,  2,  0,  8,  0],
+ [ 0,  0,  0,  0, 10]]

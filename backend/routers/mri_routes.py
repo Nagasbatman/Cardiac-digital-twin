@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -33,6 +34,8 @@ from validation import (
     find_and_parse_info_cfg,
     PhaseStatus,
 )
+import time
+from backend.db.persistence import persist_mri_analysis_run
 
 router = APIRouter(tags=["Module I: Cardiac MRI"])
 
@@ -126,6 +129,7 @@ async def analyze_mri(
     user_confirmed: bool = Form(True)
 ):
     """Executes cardiac MRI analysis pipeline."""
+    t0 = time.time()
     temp_dir = tempfile.TemporaryDirectory()
     try:
         val_res = None
@@ -215,7 +219,10 @@ async def analyze_mri(
             raise HTTPException(status_code=400, detail=f"Unsupported mode '{mode}'. Choose 'paired', 'cine4d', or 'sample'.")
 
         models = get_models()
-        bundle = get_classifier()
+        try:
+            bundle = get_classifier()
+        except Exception:
+            bundle = None
 
         pred_ed = infer_3d_volume(val_res.ed_vol, models, tta=tta_enabled)
         pred_es = infer_3d_volume(val_res.es_vol, models, tta=tta_enabled)
@@ -308,7 +315,7 @@ async def analyze_mri(
             "warnings": val_res.warnings,
         }
 
-        return {
+        result_payload = {
             "success": True,
             "metadata": meta_dict,
             "patient_info": {
@@ -324,6 +331,15 @@ async def analyze_mri(
             "slices": slices_data,
         }
 
+        # Persist to database in schema pulse (fail-safe)
+        try:
+            elapsed_ms = (time.time() - t0) * 1000.0 if "t0" in locals() else None
+            persist_mri_analysis_run(result_payload, mode=mode, execution_time_ms=elapsed_ms)
+        except Exception:
+            pass
+
+        return result_payload
+
     except ValidationError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
     except HTTPException:
@@ -334,4 +350,49 @@ async def analyze_mri(
         raise HTTPException(status_code=500, detail="An internal server error occurred during volumetric processing.")
     finally:
         temp_dir.cleanup()
+
+
+@router.get("/api/classification-evaluation")
+def get_classification_evaluation():
+    """Returns the precomputed Module I confusion matrix evaluation metrics and base64 plots.
+
+    Loads strictly from saved evaluation artifacts without re-running model inference.
+    """
+    eval_dir = REPO_ROOT / "artifacts" / "evaluation"
+    metrics_path = eval_dir / "evaluation_metrics.json"
+    cm_raw_path = eval_dir / "confusion_matrix.png"
+    cm_norm_path = eval_dir / "confusion_matrix_normalized.png"
+
+    if not metrics_path.exists():
+        return {
+            "available": False,
+            "message": "Classification evaluation has not yet been executed. Please run evaluate_confusion_matrix.py to generate artifacts.",
+            "metrics": None,
+            "plots": None,
+        }
+
+    try:
+        with open(metrics_path, "r", encoding="utf-8") as f:
+            metrics_data = json.load(f)
+
+        plots = {}
+        if cm_raw_path.exists():
+            with open(cm_raw_path, "rb") as f:
+                plots["confusion_matrix"] = f"data:image/png;base64,{base64.b64encode(f.read()).decode('utf-8')}"
+        if cm_norm_path.exists():
+            with open(cm_norm_path, "rb") as f:
+                plots["confusion_matrix_normalized"] = f"data:image/png;base64,{base64.b64encode(f.read()).decode('utf-8')}"
+
+        return {
+            "available": True,
+            "message": "Classification evaluation loaded successfully from saved artifacts.",
+            "metrics": metrics_data,
+            "plots": plots,
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to load classification evaluation results: {str(exc)}"
+        )
+
 

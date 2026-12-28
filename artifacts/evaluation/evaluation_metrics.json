@@ -1,0 +1,156 @@
+{
+  "model": "Soft-Voting Ensemble of 10 Random Forests (n=600 each)",
+  "checkpoint": "checkpoints\\diagnosis_classifier.joblib",
+  "dataset": "ACDC Official Held-Out Test Set",
+  "num_test_patients": 50,
+  "overall_metrics": {
+    "accuracy": 0.9,
+    "accuracy_percentage": "90.00%",
+    "balanced_accuracy": 0.9,
+    "macro_precision": 0.9018,
+    "macro_recall": 0.9,
+    "macro_f1_score": 0.8999,
+    "weighted_f1_score": 0.8999
+  },
+  "class_ordering": [
+    "NOR",
+    "DCM",
+    "HCM",
+    "MINF",
+    "RV"
+  ],
+  "per_class_metrics": {
+    "NOR": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1_score": 0.9474,
+      "support": 10
+    },
+    "DCM": {
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1_score": 0.8,
+      "support": 10
+    },
+    "HCM": {
+      "precision": 0.9091,
+      "recall": 1.0,
+      "f1_score": 0.9524,
+      "support": 10
+    },
+    "MINF": {
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1_score": 0.8,
+      "support": 10
+    },
+    "RV": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 10
+    }
+  },
+  "confusion_matrix_raw": [
+    [
+      9,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      8,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      10,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      8,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      10
+    ]
+  ],
+  "confusion_matrix_normalized": [
+    [
+      0.9,
+      0.0,
+      0.1,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.8,
+      0.0,
+      0.2,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.2,
+      0.0,
+      0.8,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "misclassifications_count": 5,
+  "misclassifications": [
+    {
+      "patient_id": "patient101",
+      "ground_truth": "DCM",
+      "predicted": "MINF"
+    },
+    {
+      "patient_id": "patient102",
+      "ground_truth": "NOR",
+      "predicted": "HCM"
+    },
+    {
+      "patient_id": "patient135",
+      "ground_truth": "MINF",
+      "predicted": "DCM"
+    },
+    {
+      "patient_id": "patient143",
+      "ground_truth": "MINF",
+      "predicted": "DCM"
+    },
+    {
+      "patient_id": "patient149",
+      "ground_truth": "DCM",
+      "predicted": "MINF"
+    }
+  ]
+}

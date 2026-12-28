@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { UploadSection } from "@/components/UploadSection";
 import { SegmentationViewer } from "@/components/SegmentationViewer";
 import { DiagnosisCard } from "@/components/DiagnosisCard";
 import { BiomarkersTable } from "@/components/BiomarkersTable";
+import { ClassificationEvaluationSection } from "@/components/ClassificationEvaluationSection";
 import { Footer } from "@/components/Footer";
-import { submitAnalysis } from "@/config/api";
-import { AnalysisResponse } from "@/types/cardiac";
+import { submitAnalysis, fetchClassificationEvaluation } from "@/config/api";
+import { AnalysisResponse, ClassificationEvaluationResponse } from "@/types/cardiac";
 import {
   Heart,
   Activity,
@@ -48,6 +49,50 @@ export default function Home() {
   const [sampleLoading, setSampleLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loadingStage, setLoadingStage] = useState<string>("");
+
+  // Classification Evaluation State
+  const [evaluation, setEvaluation] = useState<ClassificationEvaluationResponse | null>(null);
+  const [evalLoading, setEvalLoading] = useState<boolean>(true);
+  const [evalError, setEvalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadEvaluation() {
+      try {
+        setEvalLoading(true);
+        setEvalError(null);
+        const data = await fetchClassificationEvaluation();
+        if (isMounted) {
+          setEvaluation(data);
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setEvalError(err.message || "Failed to fetch classification evaluation.");
+        }
+      } finally {
+        if (isMounted) {
+          setEvalLoading(false);
+        }
+      }
+    }
+    loadEvaluation();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleRefreshEvaluation = async () => {
+    try {
+      setEvalLoading(true);
+      setEvalError(null);
+      const data = await fetchClassificationEvaluation();
+      setEvaluation(data);
+    } catch (err: any) {
+      setEvalError(err.message || "Failed to refresh classification evaluation.");
+    } finally {
+      setEvalLoading(false);
+    }
+  };
 
   const runPipeline = async (formData: FormData) => {
     setIsLoading(true);
@@ -368,6 +413,16 @@ export default function Home() {
             </section>
           </div>
         )}
+
+        {/* Classification Evaluation Section (Module 1 Performance & Confusion Matrix) */}
+        <section className="pt-2">
+          <ClassificationEvaluationSection
+            evaluation={evaluation}
+            loading={evalLoading}
+            error={evalError}
+            onRefresh={handleRefreshEvaluation}
+          />
+        </section>
 
         {/* Empty State Banner (When not analyzed yet and not loading) */}
         {!result && !isLoading && (
