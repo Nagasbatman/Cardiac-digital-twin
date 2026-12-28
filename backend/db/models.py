@@ -86,7 +86,7 @@ class RiskAssessment(Base):
     __tablename__ = "risk_assessments"
     __table_args__ = (
         UniqueConstraint("run_id", name="uq_risk_assessments_run_id"),
-        CheckConstraint("risk_probability >= 0.0 AND risk_probability <= 1.0", name="ck_risk_assessments_risk_probability"),
+        CheckConstraint("risk_probability IS NULL OR (risk_probability >= 0.0 AND risk_probability <= 1.0)", name="ck_risk_assessments_risk_probability"),
         CheckConstraint("threshold >= 0.0 AND threshold <= 1.0", name="ck_risk_assessments_threshold"),
         {"schema": "pulse"},
     )
@@ -94,11 +94,12 @@ class RiskAssessment(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
     run_id = Column(UUID(as_uuid=True), ForeignKey("pulse.analysis_runs.id", ondelete="CASCADE"), nullable=False, unique=True)
     risk_label = Column(String(64), nullable=False, index=True)
-    risk_probability = Column(Float, nullable=False)
+    risk_probability = Column(Float, nullable=True)
     threshold = Column(Float, nullable=False)
-    positive = Column(Boolean, nullable=False)
+    positive = Column(Boolean, nullable=True)
     input_features = Column(JSONB, nullable=False)
     contributing_factors = Column(JSONB, nullable=True)
+    rule_based_assessment = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), server_default=text("now()"), nullable=False)
 
     run = relationship("AnalysisRun", back_populates="risk_assessment")

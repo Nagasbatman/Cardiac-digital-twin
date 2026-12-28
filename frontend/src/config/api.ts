@@ -1,4 +1,4 @@
-import { AnalysisResponse, HealthStatus, SampleInfo } from "@/types/cardiac";
+import { AnalysisResponse, HealthStatus, SampleInfo, ClassificationEvaluationResponse } from "@/types/cardiac";
 import { HeartTabularInput, HeartTabularResponse } from "@/types/heart_tabular";
 import {
   CategoryAnalysis,
@@ -42,6 +42,17 @@ export async function fetchSampleInfo(): Promise<SampleInfo> {
   });
   if (!res.ok) {
     throw new Error(`Failed to load sample info (HTTP ${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchClassificationEvaluation(): Promise<ClassificationEvaluationResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/classification-evaluation`, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load classification evaluation (HTTP ${res.status})`);
   }
   return res.json();
 }

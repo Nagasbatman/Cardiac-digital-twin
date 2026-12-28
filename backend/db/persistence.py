@@ -174,19 +174,31 @@ def persist_tabular_risk_run(
         db.add(run)
         db.flush()
 
-        prob_val = float(result_dict.get("probability", 0.0))
-        prob_val = max(0.0, min(1.0, prob_val))
+        raw_prob = result_dict.get("probability")
+        if raw_prob is not None:
+            try:
+                prob_val = float(raw_prob)
+                prob_val = max(0.0, min(1.0, prob_val))
+            except (ValueError, TypeError):
+                prob_val = None
+        else:
+            prob_val = None
+
         thresh_val = float(result_dict.get("threshold", 0.2003))
         thresh_val = max(0.0, min(1.0, thresh_val))
+
+        raw_pos = result_dict.get("positive")
+        pos_val = bool(raw_pos) if raw_pos is not None else None
 
         assessment = RiskAssessment(
             run_id=run.id,
             risk_label=str(result_dict.get("label", "Unknown")),
             risk_probability=prob_val,
             threshold=thresh_val,
-            positive=bool(result_dict.get("positive", False)),
+            positive=pos_val,
             input_features=input_dict,
             contributing_factors=result_dict.get("factors", []),
+            rule_based_assessment=result_dict.get("rule_based_assessment"),
         )
         db.add(assessment)
         db.commit()

@@ -77,3 +77,49 @@ export interface SampleInfo {
   es_frame: number;
   description: string;
 }
+
+export interface ClassMetrics {
+  precision: number;
+  recall: number;
+  f1_score: number;
+  support: number;
+}
+
+export interface MisclassificationItem {
+  patient_id: string;
+  ground_truth: string;
+  predicted: string;
+}
+
+export interface ClassificationEvaluationMetrics {
+  model: string;
+  checkpoint: string;
+  dataset: string;
+  num_test_patients: number;
+  overall_metrics: {
+    accuracy: number;
+    accuracy_percentage: string;
+    balanced_accuracy: number;
+    macro_precision: number;
+    macro_recall: number;
+    macro_f1_score: number;
+    weighted_f1_score: number;
+  };
+  class_ordering: string[];
+  per_class_metrics: Record<string, ClassMetrics>;
+  confusion_matrix_raw: number[][];
+  confusion_matrix_normalized: number[][];
+  misclassifications_count: number;
+  misclassifications: MisclassificationItem[];
+}
+
+export interface ClassificationEvaluationResponse {
+  available: boolean;
+  message: string;
+  metrics: ClassificationEvaluationMetrics | null;
+  plots: {
+    confusion_matrix?: string;
+    confusion_matrix_normalized?: string;
+  } | null;
+}
+

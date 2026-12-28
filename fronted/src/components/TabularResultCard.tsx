@@ -10,6 +10,14 @@ import {
   TrendingDown,
   ArrowRight,
   AlertTriangle,
+  Database,
+  ShieldCheck,
+  AlertCircle,
+  Sparkles,
+  BookOpen,
+  HeartHandshake,
+  Clock,
+  Layers,
 } from "lucide-react";
 
 interface TabularResultCardProps {
@@ -101,11 +109,29 @@ export const TabularResultCard: React.FC<TabularResultCardProps> = ({ result }) 
       {/* 1. Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            SCREENING OUTPUT
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+              MODULE II EVALUATION
+            </span>
+            {result.persistence && (
+              <span
+                className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded border ${
+                  result.persistence.saved
+                    ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                    : "bg-slate-800 text-slate-400 border-slate-700"
+                }`}
+              >
+                <Database className="w-3 h-3" />
+                <span>
+                  {result.persistence.saved
+                    ? "Saved to Database (pulse.risk_assessments)"
+                    : "Database Persistence Offline"}
+                </span>
+              </span>
+            )}
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
-            Tabular Model Result
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1">
+            Cardiovascular Risk & Clinical Assessment
           </h2>
         </div>
 
@@ -360,6 +386,257 @@ export const TabularResultCard: React.FC<TabularResultCardProps> = ({ result }) 
           most common answer)
         </p>
       </div>
+
+      {/* 4. Rule-Based Clinical Assessment Section (Evidence-Based Guidelines) */}
+      {result.rule_based_assessment && (
+        <div className="pt-4 border-t border-slate-800 space-y-6">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+                  Guideline-Driven Clinical Assessment
+                </h3>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                  Ruleset v{result.rule_based_assessment.metadata?.ruleset_version || "1.0.0"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                Deterministic clinical rules evaluated independently from the CDC NHANES statistical model.
+              </p>
+            </div>
+
+            {/* Overall Synthesized Status Badge */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400">Synthesized Status:</span>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                  result.rule_based_assessment.overall_status === "HIGH_RISK"
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    : result.rule_based_assessment.overall_status === "MODERATE_RISK"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    : result.rule_based_assessment.overall_status === "INSUFFICIENT_INFORMATION"
+                    ? "bg-slate-800 text-slate-300 border-slate-700"
+                    : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                }`}
+              >
+                {result.rule_based_assessment.overall_label}
+              </span>
+            </div>
+          </div>
+
+          {/* Age Group Stratification Banner */}
+          {result.rule_based_assessment.age_group && (
+            <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3">
+              <BookOpen className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-cyan-300 uppercase tracking-wider">
+                    Age Stratification:
+                  </span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                    {result.rule_based_assessment.age_group.label}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {result.rule_based_assessment.age_group.clinical_context}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Three Clinical Domain Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Domain 1: Diabetes & Glycemic Risk */}
+            {result.rule_based_assessment.diabetes_assessment && (
+              <div className="p-5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      Diabetes & Glycemic Profile
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
+                        result.rule_based_assessment.diabetes_assessment.status === "HIGH_RISK"
+                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                          : result.rule_based_assessment.diabetes_assessment.status === "MODERATE_RISK"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                          : result.rule_based_assessment.diabetes_assessment.status === "INSUFFICIENT_INFORMATION"
+                          ? "bg-slate-800 text-slate-400 border-slate-700"
+                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                      }`}
+                    >
+                      {result.rule_based_assessment.diabetes_assessment.severity}
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-white">
+                    {result.rule_based_assessment.diabetes_assessment.label}
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+                    {result.rule_based_assessment.diabetes_assessment.reasons.map((r, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-cyan-400 font-bold shrink-0">•</span>
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="text-[10px] text-slate-500 italic pt-2 border-t border-slate-800/60">
+                  Ref: ADA Standards of Care in Diabetes (2024)
+                </div>
+              </div>
+            )}
+
+            {/* Domain 2: Cholesterol & Lipid Risk */}
+            {result.rule_based_assessment.cholesterol_assessment && (
+              <div className="p-5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      Cholesterol & Lipid Risk
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
+                        result.rule_based_assessment.cholesterol_assessment.status === "HIGH_RISK"
+                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                          : result.rule_based_assessment.cholesterol_assessment.status === "MODERATE_RISK"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                          : result.rule_based_assessment.cholesterol_assessment.status === "INSUFFICIENT_INFORMATION"
+                          ? "bg-slate-800 text-slate-400 border-slate-700"
+                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                      }`}
+                    >
+                      {result.rule_based_assessment.cholesterol_assessment.severity}
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-white">
+                    {result.rule_based_assessment.cholesterol_assessment.label}
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+                    {result.rule_based_assessment.cholesterol_assessment.reasons.map((r, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-cyan-400 font-bold shrink-0">•</span>
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="text-[10px] text-slate-500 italic pt-2 border-t border-slate-800/60">
+                  Ref: 2018 AHA/ACC Blood Cholesterol Guidelines
+                </div>
+              </div>
+            )}
+
+            {/* Domain 3: Blood Clot & Thromboembolic Risk */}
+            {result.rule_based_assessment.blood_clot_assessment && (
+              <div className="p-5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      Blood Clot (VTE) Risk
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
+                        result.rule_based_assessment.blood_clot_assessment.status === "HIGH_RISK"
+                          ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                          : result.rule_based_assessment.blood_clot_assessment.status === "MODERATE_RISK"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                          : result.rule_based_assessment.blood_clot_assessment.status === "INSUFFICIENT_INFORMATION"
+                          ? "bg-purple-500/20 text-purple-300 border-purple-500/30"
+                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                      }`}
+                    >
+                      {result.rule_based_assessment.blood_clot_assessment.severity}
+                    </span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-white">
+                    {result.rule_based_assessment.blood_clot_assessment.label}
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+                    {result.rule_based_assessment.blood_clot_assessment.reasons.map((r, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-cyan-400 font-bold shrink-0">•</span>
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="text-[10px] text-slate-500 italic pt-2 border-t border-slate-800/60">
+                  Ref: CHEST VTE Guidelines & Caprini Model
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Preventive Clinical Recommendations */}
+          {result.rule_based_assessment.preventive_recommendations && (
+            <div className="p-5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
+                <HeartHandshake className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-sm font-bold text-white uppercase tracking-wider">
+                  Category-Specific Preventive Recommendations
+                </h4>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300">
+                {/* Lifestyle & Nutrition */}
+                <div className="space-y-1.5">
+                  <span className="font-semibold text-cyan-300">Cardioprotective Nutrition & Activity:</span>
+                  <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
+                    {result.rule_based_assessment.preventive_recommendations.lifestyle_and_nutrition?.map((rec, i) => (
+                      <li key={i}>{rec}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Glycemic Health */}
+                <div className="space-y-1.5">
+                  <span className="font-semibold text-cyan-300">Glycemic Surveillance:</span>
+                  <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
+                    {result.rule_based_assessment.preventive_recommendations.glycemic_health?.slice(0, 2).map((rec, i) => (
+                      <li key={i}>{rec}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Lipid Management */}
+                <div className="space-y-1.5">
+                  <span className="font-semibold text-cyan-300">Lipid Optimization:</span>
+                  <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
+                    {result.rule_based_assessment.preventive_recommendations.lipid_management?.slice(0, 2).map((rec, i) => (
+                      <li key={i}>{rec}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Mobility & Thromboembolic */}
+                <div className="space-y-1.5">
+                  <span className="font-semibold text-cyan-300">Venous Mobility & Travel:</span>
+                  <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
+                    {result.rule_based_assessment.preventive_recommendations.thromboembolic_and_mobility?.slice(0, 2).map((rec, i) => (
+                      <li key={i}>{rec}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Clinical Non-Diagnostic Disclaimer */}
+          <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 text-amber-200/90 text-xs flex items-start gap-3">
+            <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <span className="font-bold text-amber-300 uppercase tracking-wider text-[11px]">
+                Clinical Screening Notice:
+              </span>
+              <p className="text-[11px] leading-relaxed text-amber-200/80">
+                {result.rule_based_assessment.disclaimer}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

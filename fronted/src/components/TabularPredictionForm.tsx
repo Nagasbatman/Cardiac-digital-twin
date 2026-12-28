@@ -644,6 +644,168 @@ export const TabularPredictionForm: React.FC<TabularPredictionFormProps> = ({
         </div>
       </div>
 
+      {/* Supplemental Clinical Risk Inputs (Optional — Evaluated by Rule-Based Engine) */}
+      <div className="p-5 sm:p-6 rounded-xl bg-slate-900/60 border border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-sm font-semibold text-white tracking-wide">
+              Supplemental Clinical Risk Inputs
+            </h3>
+            <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              Optional • Evaluates Guidelines
+            </span>
+          </div>
+          <span className="text-xs text-slate-400">
+            Enriches Rule-Based Diabetes, Lipid & Thromboembolic Assessments
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+          {/* Fasting Blood Glucose */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Fasting Glucose (mg/dL)
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="20"
+              max="1000"
+              placeholder="e.g. 95 (normal < 100)"
+              value={formData.fasting_blood_glucose ?? ""}
+              onChange={(e) => handleNumChange("fasting_blood_glucose", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            />
+            <span className="text-[10px] text-slate-400">ADA: 100–125 prediabetes, ≥126 diabetes</span>
+          </div>
+
+          {/* Diabetes Type */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Diabetes Type
+            </label>
+            <select
+              value={formData.diabetes_type ?? ""}
+              onChange={(e) => onChange("diabetes_type", e.target.value || undefined)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            >
+              <option value="">Not Applicable / Unknown</option>
+              <option value="Type 2">Type 2 Diabetes</option>
+              <option value="Type 1">Type 1 Diabetes</option>
+              <option value="Gestational">Gestational Diabetes</option>
+              <option value="Other">Other / Secondary</option>
+            </select>
+            <span className="text-[10px] text-slate-400">Classification if diagnosed</span>
+          </div>
+
+          {/* Diabetes Duration */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Diabetes Duration (Years)
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              max="80"
+              placeholder="e.g. 5"
+              value={formData.diabetes_duration_years ?? ""}
+              onChange={(e) => handleNumChange("diabetes_duration_years", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            />
+            <span className="text-[10px] text-slate-400">≥ 10 yrs enhances cardiovascular risk</span>
+          </div>
+
+          {/* LDL Cholesterol */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              LDL Cholesterol (mg/dL)
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="10"
+              max="1000"
+              placeholder="e.g. 110 (optimal < 100)"
+              value={formData.ldl_cholesterol ?? ""}
+              onChange={(e) => handleNumChange("ldl_cholesterol", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            />
+            <span className="text-[10px] text-slate-400">AHA: ≥190 severe hypercholesterolemia</span>
+          </div>
+
+          {/* Fasting Triglycerides */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Fasting Triglycerides (mg/dL)
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="10"
+              max="3000"
+              placeholder="e.g. 135 (normal < 150)"
+              value={formData.triglycerides ?? ""}
+              onChange={(e) => handleNumChange("triglycerides", e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            />
+            <span className="text-[10px] text-slate-400">≥150 elevated, ≥500 severe risk</span>
+          </div>
+
+          {/* DVT / PE Personal History */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Personal DVT / PE History?
+            </label>
+            <select
+              value={formData.dvt_pe_history ?? ""}
+              onChange={(e) => onChange("dvt_pe_history", (e.target.value as YesNo) || undefined)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            >
+              <option value="">Unspecified (Will flag insufficient)</option>
+              <option value="Yes">Yes (Prior Deep Vein Clot / PE)</option>
+              <option value="No">No (No prior blood clot)</option>
+            </select>
+            <span className="text-[10px] text-slate-400">Caprini +3 major persistent factor</span>
+          </div>
+
+          {/* Family Clot History */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Family Blood Clot History?
+            </label>
+            <select
+              value={formData.family_clot_history ?? ""}
+              onChange={(e) => onChange("family_clot_history", (e.target.value as YesNo) || undefined)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            >
+              <option value="">Unspecified</option>
+              <option value="Yes">Yes (1st degree relative)</option>
+              <option value="No">No</option>
+            </select>
+            <span className="text-[10px] text-slate-400">Hereditary thrombosis susceptibility</span>
+          </div>
+
+          {/* Prolonged Immobility */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Prolonged Immobility?
+            </label>
+            <select
+              value={formData.prolonged_immobility ?? ""}
+              onChange={(e) => onChange("prolonged_immobility", (e.target.value as YesNo) || undefined)}
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            >
+              <option value="">Unspecified</option>
+              <option value="Yes">Yes (Bed rest, travel &gt;4h, cast)</option>
+              <option value="No">No</option>
+            </select>
+            <span className="text-[10px] text-slate-400">Provoking factor for venous stasis</span>
+          </div>
+        </div>
+      </div>
+
       {/* Submit Button */}
       <div className="pt-2">
         <button

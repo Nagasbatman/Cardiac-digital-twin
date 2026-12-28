@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from backend.db.persistence import persist_tabular_risk_run
+from backend.clinical_rules import evaluate_cardiovascular_rules
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BACKEND_DIR.parent
@@ -71,6 +72,16 @@ class HeartTabularInputModel(BaseModel):
     chest_pain_type: str
     severe_chest_pain: str
     sob_on_exertion: str
+
+    # Supplemental optional clinical inputs for rule-based assessment (kept out of ML pipeline)
+    diabetes_type: Optional[str] = None
+    diabetes_duration_years: Optional[float] = None
+    fasting_blood_glucose: Optional[float] = None
+    ldl_cholesterol: Optional[float] = None
+    triglycerides: Optional[float] = None
+    dvt_pe_history: Optional[str] = None
+    family_clot_history: Optional[str] = None
+    prolonged_immobility: Optional[str] = None
 
 
 VALID_GENDERS = {"Female", "Male"}
@@ -157,12 +168,48 @@ async def predict_heart_disease_tabular(patient: HeartTabularInputModel):
         if val is None or not (min_v <= float(val) <= max_v):
             errors.append(f"{field} must be between {min_v} and {max_v} {unit} (received {val})")
 
+    # Validate optional supplemental fields if provided
+    optional_yes_no = ["dvt_pe_history", "family_clot_history", "prolonged_immobility"]
+    for field in optional_yes_no:
+        val = patient_dict.get(field)
+        if val is not None and val != "" and val not in VALID_YES_NO:
+            errors.append(f"Invalid value '{val}' for optional {field}. Expected 'Yes' or 'No'.")
+
+    optional_ranges = {
+        "fasting_blood_glucose": (20.0, 1000.0, "mg/dL"),
+        "ldl_cholesterol": (10.0, 1000.0, "mg/dL"),
+        "triglycerides": (10.0, 3000.0, "mg/dL"),
+        "diabetes_duration_years": (0.0, 100.0, "years"),
+    }
+    for field, (min_v, max_v, unit) in optional_ranges.items():
+        val = patient_dict.get(field)
+        if val is not None and val != "":
+            try:
+                num_val = float(val)
+                if not (min_v <= num_val <= max_v):
+                    errors.append(f"{field} must be between {min_v} and {max_v} {unit} (received {val})")
+            except (ValueError, TypeError):
+                errors.append(f"Invalid numeric value for {field}: {val}")
+
     if errors:
         raise HTTPException(status_code=400, detail="; ".join(errors))
 
     t0 = time.time()
     try:
-        pred = predict_heart_tabular(patient_dict, explain=True)
+        # Strictly isolate the 31 required features for the CDC NHANES ML model
+        ml_feature_keys = [
+            "age", "gender", "ethnicity", "education_level", "poverty_income_ratio",
+            "bmi", "waist_cm", "height_cm", "systolic_bp", "diastolic_bp",
+            "resting_heart_rate", "total_cholesterol", "hdl_cholesterol", "hba1c",
+            "serum_creatinine", "uric_acid", "albumin_creatinine_ratio",
+            "white_blood_cells", "hemoglobin", "rdw", "smoking_status",
+            "physically_active", "hypertension_history", "high_cholesterol_history",
+            "diabetes_status", "stroke_history", "family_history_chd",
+            "general_health", "chest_pain_type", "severe_chest_pain", "sob_on_exertion"
+        ]
+        ml_input_dict = {k: patient_dict[k] for k in ml_feature_keys}
+
+        pred = predict_heart_tabular(ml_input_dict, explain=True)
         factors = []
         if isinstance(pred.explanation, dict) and "factors" in pred.explanation:
             for f in pred.explanation["factors"]:
@@ -177,6 +224,9 @@ async def predict_heart_disease_tabular(patient: HeartTabularInputModel):
                     "reference_value": f.get("typical"),
                 })
 
+        # Evaluate evidence-based clinical rules
+        rule_assessment = evaluate_cardiovascular_rules(patient_dict)
+
         result_payload = {
             "success": True,
             "status": pred.status,
@@ -188,16 +238,21 @@ async def predict_heart_disease_tabular(patient: HeartTabularInputModel):
             "message": pred.message,
             "factors": factors,
             "details": pred.details,
-            "input_summary": patient_dict
+            "input_summary": patient_dict,
+            "rule_based_assessment": rule_assessment,
         }
 
         # Persist to database in schema pulse (fail-safe)
+        persistence_info = {"saved": False, "run_id": None}
         try:
             elapsed_ms = (time.time() - t0) * 1000.0
-            persist_tabular_risk_run(result_payload, patient_dict, execution_time_ms=elapsed_ms)
+            run_id = persist_tabular_risk_run(result_payload, patient_dict, execution_time_ms=elapsed_ms)
+            if run_id:
+                persistence_info = {"saved": True, "run_id": str(run_id)}
         except Exception:
             pass
 
+        result_payload["persistence"] = persistence_info
         return result_payload
     except Exception as exc:
         import traceback
