@@ -1,139 +1,223 @@
-# PULSE: Digital Twin-Driven Cardiovascular Risk Prediction System
+# PULSE
 
-A unified, multi-modal clinical research platform integrating deep learning cardiac MRI analysis, tabular cardiovascular risk prediction, and lumped-parameter cardiovascular digital twin simulations.
+**PULSE** is a research-oriented cardiovascular application combining cardiac MRI analysis, tabular heart-disease risk prediction, and cardiovascular digital-twin scenario simulation. It includes a Next.js web frontend and a unified FastAPI backend.
 
----
+> **Research software only:** PULSE is not a medical device and is not intended to diagnose, treat, cure, or prevent any disease. Outputs require review by qualified professionals and are not a substitute for clinical judgment.
 
-## 1. System Architecture
+## Features
 
-The system integrates three specialized cardiovascular modeling modules into a unified full-stack application:
+### Cardiac MRI analysis
 
-```
-+---------------------------------------------------------------------------------------------------+
-|                                      PULSE Unified Application                                    |
-|                                                                                                   |
-|  [Next.js 16 Frontend - Port 3000]                                                                |
-|  - App Router, TypeScript, Tailwind CSS, Lucide Icons                                              |
-|  - Navigation across Module I, Module II, and Module III                                          |
-|                                                                                                   |
-|                                   |  HTTP REST Requests                                           |
-|                                   v                                                               |
-|                                                                                                   |
-|  [FastAPI Unified Backend - Port 8001]                                                            |
-|  +---------------------------------------------------------------------------------------------+  |
-|  | Module I: Cardiovascular MRI Analysis                                                        |  |
-|  | - ViT-B/14 DINOv2 4-fold ensemble segmentation & 23 clinical biomarkers                         |  |
-|  | - ACDC 5-class cardiomyopathy Random Forest classifier                                       |  |
-|  +---------------------------------------------------------------------------------------------+  |
-|  | Module II: Heart Disease Tabular Risk Prediction                                             |  |
-|  | - Clinical tabular demographic, laboratory, and symptomatic risk prediction                  |  |
-|  +---------------------------------------------------------------------------------------------+  |
-|  | Module III: Cardiovascular Digital Twin & Scenario Engine                                    |  |
-|  | - Local 1,500-patient MIMIC-IV prototype cohort data loader                                  |  |
-|  | - Scientific parameter provenance boundary (MEASURED, ESTIMATED, ASSUMED, UNAVAILABLE)       |  |
-|  | - Interactive what-if scenario engine with baseline comparisons & delta computation          |  |
-|  +---------------------------------------------------------------------------------------------+  |
-|                                   |                                                               |
-+-----------------------------------|---------------------------------------------------------------+
-                                    | REST Client (HTTP)
-                                    v
-+---------------------------------------------------------------------------------------------------+
-|  [External CardioSim ODE Simulation Engine - Port 8000]                                          |
-|  - 0D lumped-parameter differential equation hemodynamic simulator                                |
-|  - Standalone service exposing GET /api/presets and POST /api/simulate                            |
-+---------------------------------------------------------------------------------------------------+
+- Analyze cardiac MRI volumes through the web application and backend API.
+- DINOv2 ViT-B/14 ensemble segmentation pipeline and derived cardiac biomarkers.
+- ACDC cardiomyopathy classification.
+- Input validation for MRI dimensions and clinical data integrity.
+- Model weights and datasets may need to be obtained separately; see [Datasets](docs/DATASETS.md) and [checkpoints/README.md](checkpoints/README.md).
+
+### Tabular heart-disease risk prediction
+
+- Collect demographic, clinical, laboratory, and symptom inputs.
+- Return risk predictions and contributing-feature information through the prediction interface.
+
+### Cardiovascular digital twin
+
+- Explore the configured prototype patient cohort and recorded observations.
+- View clinical trends and parameter provenance.
+- Run scenario simulations and compare results with reference baselines.
+- The simulation interface communicates with a **separate CardioSim service**; it is not the same process as the PULSE API.
+
+## Architecture
+
+```text
+Browser
+  └── Next.js frontend (localhost:3000)
+        └── HTTP API requests
+              └── PULSE FastAPI backend (localhost:8001)
+                    ├── MRI analysis
+                    ├── Tabular risk prediction
+                    ├── Digital-twin cohort and scenario APIs
+                    └── PostgreSQL persistence
+
+PULSE backend ── HTTP ──> CardioSim service (localhost:8000)
+                           Required for live hemodynamic simulations
 ```
 
----
+| Component | Default address | Purpose |
+|---|---|---|
+| Frontend | `http://localhost:3000` | Web application |
+| PULSE API | `http://127.0.0.1:8001` | Unified backend |
+| API docs | `http://127.0.0.1:8001/docs` | Interactive FastAPI documentation |
+| CardioSim | `http://localhost:8000` | Separate ODE simulation service |
 
-## 2. Port Allocations & Network Topology
+The backend also exposes `GET /api/health` and `GET /api/database/health`.
 
-| Component | Port | Host URL | Description |
-| :--- | :--- | :--- | :--- |
-| **CardioSim Engine** | `8000` | `http://localhost:8000` | External ODE simulation backend |
-| **PULSE Unified Backend** | `8001` | `http://127.0.0.1:8001` | Unified FastAPI service hosting all 3 modules |
-| **PULSE Next.js Frontend** | `3000` | `http://localhost:3000` | Unified web dashboard |
+## Prerequisites
 
-> [!NOTE]
-> CardioSim occupies port 8000. To prevent port collisions, the PULSE unified backend runs on port 8001, and the Next.js frontend calls `NEXT_PUBLIC_API_URL=http://localhost:8001`.
+- Python 3.10 (the version specified by `environment.yml`).
+- Node.js and npm compatible with the Next.js version in `frontend/package.json`.
+- PostgreSQL for backend database connectivity.
+- CardioSim running separately if you want to use live cardiovascular simulations.
+- MRI datasets and model weights for MRI analysis. They are not necessarily included in a Git clone; see the data and checkpoint documentation.
 
----
+## Setup
 
-## 3. The Three Modules
+### 1. Get the code
 
-### Module 1: Cardiovascular MRI Analysis
-- **Model Backbone**: 4-fold ensemble DINOv2 ViT-B/14 with Dense Prediction Transformer (DPT) decoder.
-- **Biomarkers**: 23 volumetric, indexed, geometry, and myocardial wall thickness biomarkers.
-- **Diagnostic Classifier**: 5-class ACDC cardiomyopathy predictor (NOR, DCM, HCM, MINF, RV).
-- **Validation**: Enforces strict spatial, frame-count, patient identity, and ground-truth mask rejection rules.
+```bash
+git clone https://github.com/BRAIN-Lab-AI/PULSE.git
+cd PULSE
+```
 
-### Module 2: Heart Disease Tabular Risk Prediction
-- **Input Variables**: Patient demographics, hemodynamics (BP, resting HR), lab tests (HbA1c, lipids, creatinine, albuminuria, CBC), and symptom history.
-- **Output**: Multiclass risk categorization and feature importance breakdown.
+### 2. Install Python dependencies
 
-### Module 3: Cardiovascular Digital Twin & CardioSim Simulation
-- **Cohort Dataset**: 1,500-patient prototype dataset extracted from MIMIC-IV (`cardio_twin/datasets/prototype/`).
-- **Clinical History**: Longitudinally tracked blood pressures, glucose, HbA1c, creatinine, and lipid panels.
-- **Scientific Provenance Boundary**:
-  - Distinguishes clinical observations from mathematical simulation parameters.
-  - Prevents non-physical or unvalidated mappings (e.g., blood pressure to vascular resistance without authoritative equations).
-  - Categorizes all parameters as `MEASURED`, `ESTIMATED`, `ASSUMED`, or `UNAVAILABLE`.
-- **Scenario Simulator**:
-  - Generates population reference baselines (e.g., Healthy Adult, Hypertension, Heart Failure).
-  - Runs researcher-specified interactive what-if variations with bound-checked parameters (`hr`, `contract`, `resist`, `compl`).
-  - Automatically calculates absolute and relative deltas against baseline alongside key hemodynamic KPIs (CO, SV, EF continuum, BP).
+Create and activate a virtual environment:
 
----
+```bash
+python -m venv .venv
+```
 
-## 4. Startup Guide (Exact Order)
+Windows PowerShell:
 
-### Step 1: Start the CardioSim Engine (Port 8000)
-In a dedicated terminal:
 ```powershell
-cd C:\Users\cardiac_digital_twin\CardioSim\backend
-# Run with uvicorn on port 8000
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+.\.venv\Scripts\Activate.ps1
 ```
 
-### Step 2: Start the PULSE Unified Backend (Port 8001)
-In a dedicated terminal:
-```powershell
-cd C:\Users\cardiac_digital_twin\PULSE
-# Option A: Run directly without activating (recommended)
-.\.venv\Scripts\python.exe api_server.py
+Linux or macOS:
 
-# Option B: Activate via .bat (works without changing execution policy)
-# .\.venv\Scripts\activate.bat && python api_server.py
-
-# Option C: Enable PowerShell scripts once, then use .ps1
-# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-# .\.venv\Scripts\Activate.ps1 && python api_server.py
-```
-Verify the unified health endpoint:
-```powershell
-curl http://127.0.0.1:8001/api/health
+```bash
+source .venv/bin/activate
 ```
 
-### Step 3: Start the PULSE Next.js Frontend (Port 3000)
-In a dedicated terminal:
-```powershell
-cd C:\Users\cardiac_digital_twin\PULSE\frontend
+Install the project's declared ML and database dependencies, plus the API runtime packages used by the backend:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt -r requirements-db.txt
+python -m pip install fastapi uvicorn requests python-multipart
+```
+
+For running the test suite, install its test dependencies if they are not already present:
+
+```bash
+python -m pip install pytest httpx
+```
+
+The repository also includes a Conda environment definition in [environment.yml](environment.yml). Review the requirements files as well when setting up the API and database dependencies.
+
+### 3. Configure PostgreSQL
+
+The backend reads `DATABASE_URL` from the process environment or a `.env` file at the repository root. Create a local `.env` file (do not commit it) containing a connection URL for your PostgreSQL database:
+
+```env
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE_NAME
+```
+
+Replace the placeholders with your local PostgreSQL connection details. Apply the repository's database migrations:
+
+```bash
+python -m alembic upgrade head
+```
+
+The API imports the database session during startup, so a valid `DATABASE_URL` and reachable database are required to start the backend.
+
+### 4. Configure the frontend
+
+From `frontend/`, create `.env.local` using the provided example:
+
+```bash
+cd frontend
+```
+
+Set the API URL in `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8001
+```
+
+Install the frontend dependencies:
+
+```bash
+npm ci
+```
+
+## Run locally
+
+Start each service in its own terminal. Complete the setup steps above first.
+
+### Terminal 1: PULSE backend
+
+From the repository root, with the Python environment activated:
+
+```bash
+python api_server.py
+```
+
+The API listens on `http://127.0.0.1:8001` by default. Check its health response:
+
+```text
+http://127.0.0.1:8001/api/health
+```
+
+### Terminal 2: CardioSim (digital-twin simulations only)
+
+CardioSim is a separate service and is not started by `api_server.py`. Install or open the CardioSim project separately and follow its own setup instructions. Configure PULSE to reach it at `http://localhost:8000`, or set `CARDIOSIM_BASE_URL` to the URL where your CardioSim instance is listening.
+
+### Terminal 3: Frontend
+
+From the `frontend/` directory:
+
+```bash
 npm run dev
 ```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
----
+Open [http://localhost:3000](http://localhost:3000).
 
-## 5. Verification & Testing
+Frontend routes include:
 
-Run all unit, API, validation, and integration tests across all three modules:
+- `/` — cardiac MRI analysis
+- `/heart-prediction` — tabular risk prediction
+- `/cardiovascular-twin` — cohort exploration and simulation
 
-```powershell
-cd C:\Users\cardiac_digital_twin\PULSE
-.\.venv\Scripts\python.exe -m pytest tests/ -v
+## Tests and development
+
+Run the Python tests from the repository root:
+
+```bash
+python -m pytest tests/ -v
 ```
 
-This runs:
-- `test_validation.py`: 18 validation and clinical integrity tests for Module 1.
-- `test_api_validation.py`: 5 API input validation and inference tests for Module 1.
-- `test_cardio_twin_backend.py`: 11 end-to-end integration tests for Module 3 (cohort loading, observation trends, provenance boundary, live CardioSim preset simulation, what-if engine, delta calculation).
+The test files cover MRI validation, tabular risk rules and API behavior, cardiovascular-twin behavior, database health, persistence, and PostgreSQL integration. Database- and service-dependent tests may require PostgreSQL, environment configuration, or other services; check each test's requirements before running it.
+
+Frontend scripts are defined in `frontend/package.json`:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+npm run start
+```
+
+`npm run start` serves the production build; run `npm run build` first.
+
+## Data and model assets
+
+- Dataset acquisition and expected ACDC directory layout: [docs/DATASETS.md](docs/DATASETS.md).
+- Model checkpoint notes: [checkpoints/README.md](checkpoints/README.md).
+- Installation, inference, and training documentation: [docs/INSTALL.md](docs/INSTALL.md), [docs/INFERENCE.md](docs/INFERENCE.md), and [docs/TRAINING.md](docs/TRAINING.md).
+- Do not commit private credentials, patient data, locally downloaded datasets, or model weights unless the project's data and licensing requirements explicitly permit it.
+
+## Configuration reference
+
+| Variable | Default or location | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Root `.env` or process environment | PostgreSQL connection used by the backend |
+| `PULSE_HOST` | `127.0.0.1` | Backend bind host |
+| `PULSE_PORT` | `8001` | Backend port |
+| `CARDIOSIM_BASE_URL` | `http://localhost:8000` | URL of the separate CardioSim service |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8001` in `frontend/.env.local` | API URL used by the frontend |
+
+Keep local environment files and credentials out of version control.
+
+## License and citation
+
+See [CITATION.cff](CITATION.cff) for citation metadata. Check the repository and dataset terms before using or redistributing the software, data, or model assets.
