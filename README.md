@@ -9,10 +9,10 @@
 ### Cardiac MRI analysis
 
 - Analyze cardiac MRI volumes through the web application and backend API.
-- DINOv2 ViT-B/14 ensemble segmentation pipeline and derived cardiac biomarkers.
+- Pretrained five-fold DINOv2 ViT-B/14 segmentation ensemble and derived cardiac biomarkers.
 - ACDC cardiomyopathy classification.
 - Input validation for MRI dimensions and clinical data integrity.
-- Model weights and datasets may need to be obtained separately; see [Datasets](docs/DATASETS.md) and [checkpoints/README.md](checkpoints/README.md).
+- Pretrained segmentation weights can be downloaded; MRI training data is not needed just to run inference.
 
 ### Tabular heart-disease risk prediction
 
@@ -57,7 +57,7 @@ The backend also exposes `GET /api/health` and `GET /api/database/health`.
 - Node.js and npm compatible with the Next.js version in `frontend/package.json`.
 - PostgreSQL for backend database connectivity.
 - CardioSim running separately if you want to use live cardiovascular simulations.
-- MRI datasets and model weights for MRI analysis. They are not necessarily included in a Git clone; see the data and checkpoint documentation.
+- Pretrained MRI segmentation weights for inference. Download instructions are below; training datasets are needed only if you intend to train or evaluate on those datasets.
 
 ## Setup
 
@@ -104,7 +104,30 @@ python -m pip install pytest httpx
 
 The repository also includes a Conda environment definition in [environment.yml](environment.yml). Review the requirements files as well when setting up the API and database dependencies.
 
-### 3. Configure PostgreSQL
+### 3. Get the pretrained MRI segmentation weights
+
+You do **not** need to retrain the MRI segmentation model to use it. The pretrained five-fold ensemble is published in the [PULSE v1.0 GitHub Release](https://github.com/BRAIN-Lab-AI/PULSE/releases/tag/v1.0). From the repository root, download all five folds with the included script:
+
+```bash
+bash checkpoints/download_weights.sh
+```
+
+On Windows, run this command from Git Bash or WSL. The download is approximately 1.8 GB total. It places the files here:
+
+```text
+checkpoints/folds_vdino/
+├── fold_0/best_model.pth
+├── fold_1/best_model.pth
+├── fold_2/best_model.pth
+├── fold_3/best_model.pth
+└── fold_4/best_model.pth
+```
+
+Alternatively, download `fold_0.pth` through `fold_4.pth` from the release page and save each file as `checkpoints/folds_vdino/fold_<number>/best_model.pth`. These large `.pth` files are intentionally not stored in Git; the download script fetches the published, already-trained weights.
+
+The ACDC diagnosis classifier (`checkpoints/diagnosis_classifier.joblib`) and tabular prediction model files under `heart_tabular_module/models/` are separate from the MRI segmentation weights and are included as repository assets.
+
+### 4. Configure PostgreSQL
 
 The backend reads `DATABASE_URL` from the process environment or a `.env` file at the repository root. Create a local `.env` file (do not commit it) containing a connection URL for your PostgreSQL database:
 
@@ -120,7 +143,7 @@ python -m alembic upgrade head
 
 The API imports the database session during startup, so a valid `DATABASE_URL` and reachable database are required to start the backend.
 
-### 4. Configure the frontend
+### 5. Configure the frontend
 
 From `frontend/`, create `.env.local` using the provided example:
 
@@ -201,6 +224,7 @@ npm run start
 
 ## Data and model assets
 
+- Pretrained five-fold MRI segmentation weights: [PULSE v1.0 GitHub Release](https://github.com/BRAIN-Lab-AI/PULSE/releases/tag/v1.0), or download using [checkpoints/download_weights.sh](checkpoints/download_weights.sh). No retraining is required to use these weights for inference.
 - Dataset acquisition and expected ACDC directory layout: [docs/DATASETS.md](docs/DATASETS.md).
 - Model checkpoint notes: [checkpoints/README.md](checkpoints/README.md).
 - Installation, inference, and training documentation: [docs/INSTALL.md](docs/INSTALL.md), [docs/INFERENCE.md](docs/INFERENCE.md), and [docs/TRAINING.md](docs/TRAINING.md).
