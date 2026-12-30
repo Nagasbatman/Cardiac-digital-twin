@@ -64,8 +64,8 @@ The backend also exposes `GET /api/health` and `GET /api/database/health`.
 ### 1. Get the code
 
 ```bash
-git clone https://github.com/BRAIN-Lab-AI/PULSE.git
-cd PULSE
+git clone https://github.com/Nagasbatman/Cardiac-digital-twin.git
+cd Cardiac-digital-twin/PULSE
 ```
 
 ### 2. Install Python dependencies
